@@ -4,7 +4,7 @@
   "name": "日历",
   "version": "0.11.1",
   "license": "MIT",
-  "repository": "https://github.com/suyn231-sudo/orca-calendar",
+  "repository": "https://github.com/bysuyn/orca-calendar",
   "description": "Orca Calendar（日历）：农历月历、分类事件与本地日程面板；支持可选的自有 Google 日历双向同步。",
   "capabilities": [{ "kind": "storage:own" }, { "kind": "secrets:own" }],
   "engines": {

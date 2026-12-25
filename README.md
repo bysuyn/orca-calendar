@@ -30,7 +30,7 @@
 要求 Orca `>= 1.4.246`。
 
 ```bash
-git clone https://github.com/suyn231-sudo/orca-calendar.git
+git clone https://github.com/bysuyn/orca-calendar.git
 orca plugin install ./orca-calendar
 ```
 
