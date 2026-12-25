@@ -1,0 +1,29 @@
+# OS and editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Orca generated local types and caches
+.orca/
+
+# Dependencies, build output and test artifacts
+node_modules/
+dist/
+coverage/
+*.log
+*.tmp
+*.png
+
+# Local user data, credentials and environment files
+.env
+.env.*
+*.pem
+*.key
+secrets/
+secrets.*
+config.local.json
+events.local.json

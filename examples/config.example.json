@@ -1,0 +1,12 @@
+{
+  "_comment": "Example environment variables and optional Google Desktop OAuth placeholders. Never commit real credentials.",
+  "env": {
+    "ORCA_CALENDAR_DATA_DIR": "~/.orca-calendar",
+    "ORCA_CALENDAR_EVENTS_PATH": ""
+  },
+  "googleOAuthOptional": {
+    "calendarId": "your-calendar-id@group.calendar.google.com",
+    "desktopClientId": "YOUR_CLIENT_ID.apps.googleusercontent.com",
+    "desktopClientSecret": "YOUR_CLIENT_SECRET"
+  }
+}

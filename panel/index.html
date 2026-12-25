@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>日历</title>
+    <link rel="stylesheet" href="lib/fullcalendar.min.css" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="cal-app" aria-label="日历">
+      <header class="cal-toolbar">
+        <div class="cal-month-nav">
+          <button type="button" class="cal-nav" id="prevMonth" aria-label="上一月" title="上一月">
+            <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3.5 5.5 8 10 12.5"/></svg>
+          </button>
+          <button type="button" class="cal-title" id="ymTrigger" aria-expanded="false" aria-controls="jumpPopover" title="点击输入年/月/日跳转">
+            <span class="cal-ym" id="ymLabel">—</span>
+            <span class="cal-lunar-ym" id="lunarYmLabel">农历 —</span>
+          </button>
+          <button type="button" class="cal-nav" id="nextMonth" aria-label="下一月" title="下一月">
+            <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5"/></svg>
+          </button>
+        </div>
+        <button type="button" class="cal-today" id="todayBtn" title="回到今天">今天</button>
+      </header>
+
+      <form id="jumpPopover" class="cal-jump-pop" novalidate hidden>
+        <div class="cal-jump-row">
+          <input id="jumpYearInput" class="cal-jump-input cal-jump-year" type="text" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="年" aria-label="年份" />
+          <span class="cal-jump-sep" aria-hidden="true">/</span>
+          <input id="jumpMonthInput" class="cal-jump-input" type="text" inputmode="numeric" maxlength="2" autocomplete="off" placeholder="月" aria-label="月份" />
+          <span class="cal-jump-sep" aria-hidden="true">/</span>
+          <input id="jumpDayInput" class="cal-jump-input" type="text" inputmode="numeric" maxlength="2" autocomplete="off" placeholder="日" aria-label="日期" />
+          <button type="submit" class="cal-primary cal-jump-go" id="jumpDateGo">跳转</button>
+        </div>
+        <p id="jumpError" class="cal-inline-error" role="status"></p>
+      </form>
+
+      <div id="calendar" class="cal-grid"></div>
+
+      <div class="cal-body">
+        <div id="loadErrorBar" class="cal-error-bar" hidden>
+          <span id="loadErrorText">读取失败</span>
+          <button type="button" class="cal-refresh" id="retryLoadBtn">重试</button>
+        </div>
+        <small id="syncBadge" role="status" hidden></small>
+        <div id="importStatus" role="status"></div>
+
+        <section class="cal-all">
+          <div class="cal-all-head">
+            <div class="cal-all-heading">
+              <span class="cal-all-badge-dot" aria-hidden="true"></span>
+              <span class="cal-all-label">近期事项</span>
+              <span class="cal-all-count" id="allCount"></span>
+            </div>
+            <button type="button" class="cal-add-btn" id="newBtn" aria-label="新增事件" title="新增事件">＋ 新增</button>
+          </div>
+          <div class="cal-all-list" id="allList"></div>
+        </section>
+
+        <form id="manualForm" novalidate hidden>
+          <div class="cal-editor-head cal-span-2">
+            <button type="button" class="cal-iconbtn" id="backManual" aria-label="返回" title="返回（保留草稿）">
+              <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.5 3.5 6 8l4.5 4.5"/></svg>
+            </button>
+            <strong id="formHeading">新增事件</strong>
+            <button type="submit" class="cal-primary cal-head-save" id="saveManual">保存</button>
+          </div>
+
+          <label class="cal-field cal-span-2">标题
+            <input id="newTitle" required maxlength="256" autocomplete="off" placeholder="事件名称" />
+          </label>
+
+          <div class="cal-pair cal-span-2" id="subtitleCategoryRow">
+            <label class="cal-field">小标题
+              <input id="subtitle" type="text" maxlength="120" autocomplete="off" placeholder="日历简称（选填）" />
+            </label>
+            <div class="cal-field">
+              <span class="cal-field-label">分类</span>
+              <button type="button" class="cal-cat-trigger" id="categoryTrigger" aria-expanded="false" aria-controls="categoryMenu" aria-label="分类">
+                <span class="cal-cat-trigger-dot" id="activeColorDot"></span>
+                <span class="cal-cat-trigger-name" id="activeCategoryName">工作</span>
+                <svg class="cal-cat-trigger-caret" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.2 6.2 8 10l3.8-3.8"/></svg>
+              </button>
+              <input type="hidden" id="category" value="工作" />
+              <input type="hidden" id="categoryColor" value="#4684d5" />
+            </div>
+          </div>
+
+          <div class="cal-cat-drawer-host cal-span-2" id="categoryCombo">
+            <div id="categoryMenu" class="cal-combo-menu" role="listbox" aria-label="分类选项" hidden></div>
+
+            <div id="catDeleteConfirm" class="cal-confirm-bar" hidden>
+              <p id="catDeleteMsg" class="cal-confirm-msg"></p>
+              <div class="cal-confirm-actions">
+                <button type="button" class="cal-refresh cal-danger" id="confirmDeleteCat">确认删除</button>
+                <button type="button" class="cal-refresh" id="cancelDeleteCat">取消</button>
+              </div>
+            </div>
+
+            <div id="newCategoryBox" class="cal-newcat-card" hidden>
+              <div class="cal-newcat-input-row">
+                <div class="cal-newcat-input-wrap">
+                  <span class="cal-newcat-prefix" aria-hidden="true">新增分类</span>
+                  <input id="newCategoryName" type="text" maxlength="60" autocomplete="off" placeholder="输入名称" aria-label="新增分类" />
+                </div>
+                <button type="button" class="cal-primary cal-newcat-save" id="saveNewCategory">保存分类</button>
+              </div>
+              <div class="cal-newcat-bottom-row">
+                <div class="cal-swatches cal-swatches-compact" id="newCategorySwatches" role="radiogroup" aria-label="预设颜色"></div>
+                <button type="button" class="cal-mini-close" id="closeNewCategory" aria-label="关闭" title="关闭">×</button>
+              </div>
+              <p role="status" id="newCategoryError" class="cal-inline-error"></p>
+            </div>
+          </div>
+
+          <div class="cal-datetime-box cal-span-2">
+            <div class="cal-date-pair" id="datePairRow">
+              <label class="cal-field">
+                <span id="startDateLabel">日期</span>
+                <input id="newDate" type="date" required />
+              </label>
+              <label class="cal-field" id="endDateWrap" hidden>
+                <span>结束日期</span>
+                <input id="newEndDate" type="date" required />
+              </label>
+            </div>
+
+            <div class="cal-datetime-toggles">
+              <label class="cal-check cal-multiday-check" title="勾选后可设置结束日期">
+                <input id="newMultiDay" type="checkbox" />
+                <span>跨天</span>
+              </label>
+              <div class="cal-seg" role="group" aria-label="时间类型">
+                <button type="button" class="cal-seg-btn is-active" id="modeAllDay" aria-pressed="true">全天</button>
+                <button type="button" class="cal-seg-btn" id="modeTimed" aria-pressed="false">时间段</button>
+              </div>
+              <label class="cal-sr-check">
+                <input id="newAllDay" type="checkbox" checked />
+                <span>全天</span>
+              </label>
+            </div>
+
+            <div id="newTimes" class="cal-pair" hidden>
+              <label class="cal-field">开始时间
+                <input id="newStart" type="time" />
+              </label>
+              <label class="cal-field">结束时间
+                <input id="newEnd" type="time" />
+              </label>
+            </div>
+          </div>
+
+          <label class="cal-field cal-span-2">补充说明
+            <textarea id="eventNotes" rows="2" maxlength="1000" placeholder="备注说明（选填）"></textarea>
+          </label>
+
+          <p role="status" id="newError" class="cal-span-2"></p>
+
+          <div class="cal-editor-actions cal-span-2" id="editorFootActions" hidden>
+            <button type="button" class="cal-refresh cal-discard-btn" id="discardDraftBtn" hidden>清空草稿</button>
+            <button type="button" class="cal-refresh cal-danger" id="deleteEvent" hidden>删除事件</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div id="dayContextMenu" class="cal-ctx-menu" role="menu" aria-label="日期快捷菜单" hidden></div>
+    <div id="dayMorePopover" class="cal-more-pop" role="dialog" aria-label="当天全部事件" hidden></div>
+
+    <script src="lib/fullcalendar.min.js"></script>
+    <script src="lib/locale-zh-cn.js"></script>
+    <script src="lib/lunar.js"></script>
+    <script src="lib/ical.min.js"></script>
+    <script src="lib/luxon.min.js"></script>
+    <script src="lib/rrule.min.js"></script>
+    <script src="i18n.js"></script>
+    <script src="ics.js"></script>
+    <script src="desk.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>

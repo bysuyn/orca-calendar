@@ -1,0 +1,1998 @@
+/* 日历面板 0.11.0：圆润可爱风 · 按天无事件放大居中 · 最多3排+不增高+N角标 · 全部分类可删 · 保存键右上角。
+ * 关键纪律：绝不覆盖 FullCalendar .fc-daygrid-event-harness 的 inline margin-top / top / left / right。 */
+
+:root {
+  color-scheme: light dark;
+  --cal-cell-gap: 4px;
+
+  --cal-fg: var(--orca-foreground, #1f2937);
+  --cal-bg: var(--orca-background, #ffffff);
+  --cal-muted: var(--orca-muted-foreground, #64748b);
+  --cal-border: color-mix(in srgb, var(--cal-fg) 11%, transparent);
+  --cal-border-strong: color-mix(in srgb, var(--cal-fg) 18%, transparent);
+  --cal-grid-line: color-mix(in srgb, var(--cal-fg) 7.5%, transparent);
+
+  --cal-highlight: #4f7cff;
+  --cal-highlight-strong: #3b66f5;
+  --cal-highlight-fg: #ffffff;
+  --cal-highlight-soft: rgba(79, 124, 255, 0.13);
+  --cal-highlight-glow: rgba(79, 124, 255, 0.28);
+
+  --cal-surface: color-mix(in srgb, var(--cal-highlight) 3.5%, var(--cal-bg));
+  --cal-card: color-mix(in srgb, var(--cal-fg) 2.5%, var(--cal-bg));
+  --cal-soft: color-mix(in srgb, var(--cal-fg) 6%, var(--cal-bg));
+  --cal-soft-hover: color-mix(in srgb, var(--cal-fg) 10%, var(--cal-bg));
+  --cal-header-bg: color-mix(in srgb, var(--cal-highlight) 6%, var(--cal-bg));
+  --cal-weekend: #e11d48;
+  --cal-lunar-special: #d97706;
+  --cal-danger: #e11d48;
+  --cal-danger-soft: rgba(225, 29, 72, 0.11);
+
+  --cal-birthday-bg: #ffedd5;
+  --cal-birthday-fg: #9a3412;
+  --cal-birthday-dot: #fb923c;
+  --cal-live-bg: #ffe4e6;
+  --cal-live-fg: #9f1239;
+  --cal-live-dot: #f43f5e;
+  --cal-travel-bg: #e0f2fe;
+  --cal-travel-fg: #075985;
+  --cal-travel-dot: #0ea5e9;
+  --cal-game-bg: #ede9fe;
+  --cal-game-fg: #5b21b6;
+  --cal-game-dot: #8b5cf6;
+  --cal-other-bg: #dbeafe;
+  --cal-other-fg: #1e40af;
+  --cal-other-dot: #3b82f6;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --cal-fg: var(--orca-foreground, #e5e7eb);
+    --cal-bg: var(--orca-background, #141820);
+    --cal-muted: var(--orca-muted-foreground, #94a3b8);
+    --cal-border: color-mix(in srgb, var(--cal-fg) 13%, transparent);
+    --cal-border-strong: color-mix(in srgb, var(--cal-fg) 22%, transparent);
+    --cal-grid-line: color-mix(in srgb, var(--cal-fg) 9%, transparent);
+
+    --cal-highlight: #7aa2ff;
+    --cal-highlight-strong: #93b4ff;
+    --cal-highlight-fg: #0b1220;
+    --cal-highlight-soft: rgba(122, 162, 255, 0.2);
+    --cal-highlight-glow: rgba(122, 162, 255, 0.32);
+
+    --cal-surface: color-mix(in srgb, var(--cal-fg) 4%, var(--cal-bg));
+    --cal-card: color-mix(in srgb, var(--cal-fg) 5%, var(--cal-bg));
+    --cal-soft: color-mix(in srgb, var(--cal-fg) 9%, var(--cal-bg));
+    --cal-soft-hover: color-mix(in srgb, var(--cal-fg) 14%, var(--cal-bg));
+    --cal-header-bg: color-mix(in srgb, var(--cal-highlight) 10%, var(--cal-bg));
+    --cal-weekend: #fda4af;
+    --cal-lunar-special: #fbbf24;
+    --cal-danger: #fb7185;
+    --cal-danger-soft: rgba(251, 113, 133, 0.16);
+
+    --cal-birthday-bg: #7c2d12;
+    --cal-birthday-fg: #ffedd5;
+    --cal-birthday-dot: #fb923c;
+    --cal-live-bg: #881337;
+    --cal-live-fg: #ffe4e6;
+    --cal-live-dot: #fb7185;
+    --cal-travel-bg: #0c4a6e;
+    --cal-travel-fg: #e0f2fe;
+    --cal-travel-dot: #38bdf8;
+    --cal-game-bg: #4c1d95;
+    --cal-game-fg: #ede9fe;
+    --cal-game-dot: #a78bfa;
+    --cal-other-bg: #1e3a8a;
+    --cal-other-fg: #dbeafe;
+    --cal-other-dot: #60a5fa;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  overflow-x: hidden;
+  scrollbar-width: none;
+}
+
+html::-webkit-scrollbar,
+body::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+  display: none;
+}
+
+body {
+  background: var(--cal-bg);
+  color: var(--cal-fg);
+  font-family: var(--orca-font-sans, "PingFang SC", "Microsoft YaHei UI", "Segoe UI", system-ui, -apple-system, sans-serif);
+  font-size: 12px;
+  line-height: 1.4;
+  -webkit-font-smoothing: antialiased;
+}
+
+button,
+input,
+textarea {
+  font-family: inherit;
+}
+
+.cal-app {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  padding: 8px 10px 8px;
+  gap: 7px;
+}
+
+.cal-toolbar,
+.cal-jump-pop,
+.cal-grid {
+  flex: none;
+}
+
+.cal-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.cal-body::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+  display: none;
+}
+
+.cal-app [hidden],
+.cal-ctx-menu[hidden],
+.cal-more-pop[hidden] {
+  display: none !important;
+}
+
+.cal-app[data-mode="edit"] .cal-all,
+.cal-app[data-mode="edit"] #syncBadge,
+.cal-app[data-mode="edit"] #importStatus {
+  display: none !important;
+}
+
+/* ---------- 顶部月份导航 + 单排紧凑年月日快跳 ---------- */
+
+.cal-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.cal-month-nav {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 4px;
+  border-radius: 999px;
+  background: var(--cal-surface);
+  border: 1px solid var(--cal-border);
+}
+
+.cal-nav {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--cal-muted);
+  cursor: pointer;
+  transition: background 120ms ease, color 120ms ease, transform 100ms ease;
+}
+
+.cal-nav:hover {
+  background: var(--cal-soft-hover);
+  color: var(--cal-fg);
+}
+
+.cal-nav:active {
+  transform: scale(0.93);
+}
+
+.cal-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  border-radius: 999px;
+  height: 26px;
+  padding: 0 8px;
+  text-align: center;
+  line-height: 1.15;
+  cursor: pointer;
+  transition: background 120ms ease;
+}
+
+.cal-title:hover,
+.cal-title[aria-expanded="true"] {
+  background: var(--cal-highlight-soft);
+}
+
+.cal-ym {
+  flex: 0 1 auto;
+  min-width: 0;
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--cal-fg);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cal-lunar-ym {
+  flex: 0 1 auto;
+  min-width: 0;
+  font-size: 10.5px;
+  font-weight: 500;
+  color: var(--cal-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cal-today {
+  flex: none;
+  height: 26px;
+  padding: 0 11px;
+  border: 1px solid color-mix(in srgb, var(--cal-highlight) 32%, transparent);
+  border-radius: 999px;
+  background: var(--cal-highlight-soft);
+  color: var(--cal-highlight);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.cal-today:hover {
+  background: color-mix(in srgb, var(--cal-highlight) 20%, transparent);
+  border-color: var(--cal-highlight);
+}
+
+/* 一排紧凑「年 / 月 / 日 + 跳转」输入条 */
+.cal-jump-pop {
+  display: grid;
+  gap: 4px;
+  padding: 6px 8px;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--cal-highlight) 30%, var(--cal-border));
+  background: var(--cal-surface);
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
+}
+
+.cal-jump-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.cal-jump-input {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 28px;
+  padding: 2px 6px;
+  border: 1px solid var(--cal-border-strong);
+  border-radius: 9px;
+  background: var(--cal-bg);
+  color: var(--cal-fg);
+  font-size: 12px;
+  font-weight: 500;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.cal-jump-year {
+  flex: 1.55 1 0;
+}
+
+.cal-jump-input::placeholder {
+  color: color-mix(in srgb, var(--cal-muted) 72%, transparent);
+  font-weight: 400;
+}
+
+.cal-jump-input:focus {
+  outline: none;
+  border-color: var(--cal-highlight);
+  box-shadow: 0 0 0 2.5px var(--cal-highlight-soft);
+}
+
+.cal-jump-sep {
+  flex: none;
+  color: var(--cal-muted);
+  font-size: 11px;
+  font-weight: 600;
+  user-select: none;
+}
+
+.cal-jump-go {
+  flex: none;
+  height: 28px !important;
+  padding: 0 11px !important;
+  font-size: 11.5px !important;
+  margin-left: 2px;
+}
+
+/* ---------- 月历网格：日期数字 + 农历/节日 精准居中 ---------- */
+
+.cal-grid {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: 14px;
+  border: 1px solid var(--cal-border);
+  background: var(--cal-surface);
+}
+
+.fc,
+.fc .fc-view,
+.fc .fc-view-harness {
+  max-width: 100%;
+  min-width: 0;
+}
+
+.fc {
+  font-size: 11px;
+  --fc-small-font-size: 10px;
+  --fc-border-color: var(--cal-grid-line);
+  --fc-page-bg-color: transparent;
+  --fc-neutral-bg-color: var(--cal-soft);
+  --fc-today-bg-color: transparent;
+  --fc-event-bg-color: var(--cal-other-bg);
+  --fc-event-border-color: transparent;
+  --fc-event-text-color: var(--cal-other-fg);
+}
+
+.fc table {
+  table-layout: fixed !important;
+  width: 100% !important;
+}
+
+.fc .fc-scrollgrid {
+  width: 100% !important;
+  border: 0 !important;
+}
+
+.fc .fc-scrollgrid-section > td,
+.fc .fc-scrollgrid-section > th,
+.fc-theme-standard td,
+.fc-theme-standard th {
+  border-color: var(--cal-grid-line);
+}
+
+.fc .fc-scrollgrid-section-header > th {
+  border-top: 0;
+  border-left: 0;
+  border-right: 0;
+}
+
+.fc .fc-scrollgrid-section-body > td {
+  border-left: 0;
+  border-right: 0;
+  border-bottom: 0;
+}
+
+.fc .fc-col-header-cell {
+  background: var(--cal-header-bg);
+  border-top: 0;
+}
+
+.fc .fc-col-header-cell-cushion {
+  display: block;
+  padding: 5px 0;
+  color: var(--cal-muted);
+  font-size: 11px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.fc .fc-col-header-cell.fc-day-sat .fc-col-header-cell-cushion,
+.fc .fc-col-header-cell.fc-day-sun .fc-col-header-cell-cushion {
+  color: var(--cal-weekend);
+}
+
+.fc .fc-daygrid-day {
+  cursor: pointer;
+}
+
+.fc .fc-daygrid-day:hover {
+  background: color-mix(in srgb, var(--cal-highlight) 5%, transparent);
+}
+
+.fc .fc-daygrid-day-frame {
+  min-height: 0;
+  padding: var(--cal-cell-gap) 0;
+}
+
+.fc .fc-daygrid-day-top {
+  display: flex;
+  flex-direction: row;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+.fc .fc-daygrid-day-number {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: 100%;
+  min-width: 0;
+  height: auto;
+  padding: 0 1px;
+  color: var(--cal-fg);
+  line-height: 1;
+  text-decoration: none;
+}
+
+.fc .fc-day-other .fc-daygrid-day-top {
+  opacity: 0.44;
+}
+
+.fc .fc-day-other.cal-selected .fc-daygrid-day-top {
+  opacity: 1;
+}
+
+.cal-daynum {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  height: 19px;
+  padding: 0 1.5px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.cal-lunar {
+  flex: 0 1 auto;
+  display: block;
+  min-width: 0;
+  height: 19px;
+  color: var(--cal-muted);
+  font-size: 9.5px;
+  font-weight: 500;
+  line-height: 19px;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  letter-spacing: -0.3px;
+}
+
+.cal-lunar-special {
+  color: var(--cal-lunar-special);
+  font-weight: 700;
+}
+
+.fc .fc-day-today {
+  background: color-mix(in srgb, var(--cal-highlight) 7%, transparent);
+}
+
+.fc .fc-day-today .cal-daynum {
+  min-width: 19px;
+  height: 19px;
+  padding: 0 3px;
+  background: var(--cal-highlight);
+  color: var(--cal-highlight-fg);
+  box-shadow: 0 2px 6px var(--cal-highlight-glow);
+}
+
+.fc .fc-daygrid-day.cal-selected {
+  background: var(--cal-highlight-soft);
+}
+
+.fc .fc-daygrid-day.cal-selected .cal-daynum {
+  min-width: 19px;
+  height: 19px;
+  padding: 0 3px;
+  box-shadow: inset 0 0 0 1.5px var(--cal-highlight);
+}
+
+.fc .fc-daygrid-day.fc-day-today.cal-selected .cal-daynum {
+  box-shadow: 0 0 0 2px var(--cal-bg), 0 0 0 3.5px var(--cal-highlight);
+}
+
+/* 当天无事件格：垂直居中、放大日期与农历/节日字号，空周基准高度严格 <= 有事件周 */
+.fc .fc-daygrid-day.cal-day-empty {
+  vertical-align: middle;
+}
+
+.fc .fc-daygrid-day.cal-day-empty .fc-daygrid-day-frame {
+  padding: 6.5px 0;
+}
+
+.fc .fc-daygrid-day.cal-day-empty .fc-daygrid-day-events {
+  display: none;
+}
+
+.fc .fc-daygrid-day.cal-day-empty .fc-daygrid-day-number {
+  flex-direction: column;
+  gap: 2px;
+  padding: 0 2px;
+}
+
+.fc .fc-daygrid-day.cal-day-empty .cal-daynum {
+  height: 20px;
+  padding: 0 4px;
+  font-size: 14.5px;
+}
+
+.fc .fc-daygrid-day.cal-day-empty.fc-day-today .cal-daynum,
+.fc .fc-daygrid-day.cal-day-empty.cal-selected .cal-daynum {
+  min-width: 21px;
+  height: 21px;
+  padding: 0 5px;
+}
+
+.fc .fc-daygrid-day.cal-day-empty .cal-lunar {
+  width: 100%;
+  height: 13px;
+  line-height: 13px;
+  max-width: 100%;
+  font-size: 10px;
+  letter-spacing: -0.1px;
+}
+
+/* 超过 3 排事件：+N 紧凑胶囊嵌入日期行右侧，绝对不增加周行高度 */
+.fc .fc-daygrid-day.cal-has-more .fc-daygrid-day-top {
+  justify-content: space-between;
+  gap: 1px;
+  padding: 0 2px;
+}
+
+.fc .fc-daygrid-day.cal-has-more .fc-daygrid-day-number {
+  width: auto;
+  flex: 1 1 auto;
+  min-width: 0;
+  justify-content: flex-start;
+  padding: 0;
+}
+
+.cal-more-badge {
+  position: relative;
+  z-index: 6;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 14px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--cal-highlight);
+  color: var(--cal-highlight-fg);
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: 0 1px 3px var(--cal-highlight-glow);
+  transition: transform 100ms ease, background 120ms ease;
+}
+
+.cal-more-badge:hover {
+  background: var(--cal-highlight-strong);
+  transform: scale(1.06);
+}
+
+/* ---------- 月历事件条幅：保留 FullCalendar 原生定位，消除多余底空，实现等距排布 ---------- */
+
+.fc .fc-daygrid-day-events {
+  margin: 0;
+  min-height: 0;
+}
+
+.fc .fc-daygrid-body-unbalanced .fc-daygrid-day-events {
+  min-height: 0;
+}
+
+.fc .fc-daygrid-body-natural .fc-daygrid-day-events {
+  margin-bottom: 0;
+}
+
+.fc .fc-daygrid-event {
+  height: 18px;
+  line-height: 18px;
+  margin-top: var(--cal-cell-gap);
+  margin-bottom: 0;
+  margin-left: 0;
+  margin-right: 0;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 0;
+  font-size: 10px;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.fc-direction-ltr .fc-daygrid-event.fc-event-start {
+  margin-left: 2px;
+  border-top-left-radius: 6px;
+  border-bottom-left-radius: 6px;
+}
+
+.fc-direction-ltr .fc-daygrid-event.fc-event-end {
+  margin-right: 2px;
+  border-top-right-radius: 6px;
+  border-bottom-right-radius: 6px;
+}
+
+.fc .fc-daygrid-event.cal-ev-multi.fc-event-start {
+  box-shadow: inset 2.5px 0 0 rgba(0, 0, 0, 0.14);
+}
+
+.fc .fc-daygrid-event .fc-event-main,
+.fc .fc-daygrid-event .fc-event-main-frame,
+.fc .fc-daygrid-event .fc-event-title-container {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  color: inherit;
+  overflow: hidden;
+}
+
+.fc .fc-daygrid-event .fc-event-title {
+  display: block;
+  width: 100%;
+  font-weight: 600;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fc .fc-daygrid-event-dot {
+  display: none;
+}
+
+.fc .fc-event.cal-ev-birthday { background: var(--cal-birthday-bg); color: var(--cal-birthday-fg); }
+.fc .fc-event.cal-ev-live { background: var(--cal-live-bg); color: var(--cal-live-fg); }
+.fc .fc-event.cal-ev-travel { background: var(--cal-travel-bg); color: var(--cal-travel-fg); }
+.fc .fc-event.cal-ev-game { background: var(--cal-game-bg); color: var(--cal-game-fg); }
+.fc .fc-event.cal-ev-other { background: var(--cal-other-bg); color: var(--cal-other-fg); }
+
+/* 保留 FullCalendar 原生 margin-top 撑开绝对定位条幅，自身 0 高度避免 +N 拉高整周 */
+.fc .fc-daygrid-day-bottom {
+  padding: 0;
+  height: 0;
+  overflow: hidden;
+  line-height: 0;
+}
+
+.fc .fc-daygrid-day-bottom .fc-daygrid-more-link {
+  display: none;
+}
+
+/* 点击 +N 胶囊弹出的当天全部事件紧凑浮层 */
+.cal-more-pop {
+  position: fixed;
+  z-index: 42;
+  width: min(240px, calc(100vw - 16px));
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 9px;
+  border-radius: 13px;
+  border: 1px solid var(--cal-border-strong);
+  background: var(--cal-bg);
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.18);
+}
+
+.cal-more-pop-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding-bottom: 4px;
+  border-bottom: 1px dashed var(--cal-border);
+}
+
+.cal-more-pop-head strong {
+  color: var(--cal-fg);
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.cal-more-pop-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 180px;
+  overflow-y: auto;
+}
+
+.cal-more-pop-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px;
+  border-radius: 8px;
+  background: var(--cal-card);
+  font-size: 11.5px;
+}
+
+.cal-more-pop-row .cal-dot {
+  margin-top: 0;
+}
+
+.cal-more-pop-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  color: var(--cal-fg);
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---------- 日期右键快捷菜单 ---------- */
+
+.cal-ctx-menu {
+  position: fixed;
+  z-index: 40;
+  min-width: 148px;
+  max-width: 220px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 6px;
+  border-radius: 13px;
+  border: 1px solid var(--cal-border-strong);
+  background: var(--cal-bg);
+  box-shadow: 0 10px 26px rgba(15, 23, 42, 0.16);
+}
+
+.cal-ctx-date {
+  padding: 2px 7px 4px;
+  color: var(--cal-muted);
+  font-size: 10.5px;
+  font-weight: 600;
+  border-bottom: 1px dashed var(--cal-border);
+}
+
+.cal-ctx-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--cal-fg);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+
+.cal-ctx-item:hover {
+  background: var(--cal-soft);
+}
+
+.cal-ctx-item-primary {
+  background: var(--cal-highlight-soft);
+  color: var(--cal-highlight);
+  font-weight: 600;
+}
+
+.cal-ctx-item-primary:hover {
+  background: color-mix(in srgb, var(--cal-highlight) 22%, transparent);
+}
+
+.cal-ctx-item-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cal-ctx-sep {
+  height: 1px;
+  margin: 2px 4px;
+  border-top: 1px dashed var(--cal-border);
+}
+
+/* ---------- 近期事项 ---------- */
+
+.cal-error-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: var(--cal-danger-soft);
+  color: var(--cal-danger);
+  font-size: 11.5px;
+  font-weight: 500;
+}
+
+.cal-all {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.cal-all-head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 2px 2px 4px;
+  background: var(--cal-bg);
+}
+
+.cal-all-heading {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.cal-all-badge-dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--cal-highlight);
+  box-shadow: 0 0 0 3px var(--cal-highlight-soft);
+}
+
+.cal-all-label {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--cal-fg);
+  white-space: nowrap;
+}
+
+.cal-all-count {
+  font-size: 10.5px;
+  font-weight: 500;
+  color: var(--cal-muted);
+  white-space: nowrap;
+}
+
+.cal-add-btn {
+  flex: none;
+  height: 25px;
+  padding: 0 10px;
+  border: 1px solid color-mix(in srgb, var(--cal-highlight) 32%, transparent);
+  border-radius: 999px;
+  background: var(--cal-highlight-soft);
+  color: var(--cal-highlight);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.cal-add-btn:hover {
+  background: color-mix(in srgb, var(--cal-highlight) 20%, transparent);
+  border-color: var(--cal-highlight);
+}
+
+.cal-all-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+  padding-bottom: 4px;
+}
+
+.cal-all-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  padding: 6px 9px;
+  border-radius: 11px;
+  border: 1px solid transparent;
+  background: var(--cal-card);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.cal-all-row:hover {
+  background: var(--cal-soft);
+  border-color: var(--cal-border);
+}
+
+.cal-all-active {
+  background: var(--cal-highlight-soft);
+  border-color: color-mix(in srgb, var(--cal-highlight) 32%, transparent);
+}
+
+.cal-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-top: 5px;
+  border-radius: 999px;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--cal-bg) 75%, transparent);
+}
+
+.cal-dot.cal-ev-birthday { background: var(--cal-birthday-dot); }
+.cal-dot.cal-ev-live { background: var(--cal-live-dot); }
+.cal-dot.cal-ev-travel { background: var(--cal-travel-dot); }
+.cal-dot.cal-ev-game { background: var(--cal-game-dot); }
+.cal-dot.cal-ev-other { background: var(--cal-other-dot); }
+
+.cal-all-date {
+  flex: none;
+  min-width: 34px;
+  margin-top: 1px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--cal-soft);
+  color: var(--cal-muted);
+  font-size: 10.5px;
+  font-weight: 600;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.cal-all-active .cal-all-date {
+  background: color-mix(in srgb, var(--cal-highlight) 18%, var(--cal-bg));
+  color: var(--cal-highlight);
+}
+
+.cal-all-content {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.cal-all-title {
+  color: var(--cal-fg);
+  font-size: 12px;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cal-all-notes {
+  color: var(--cal-muted);
+  font-size: 11px;
+  line-height: 1.35;
+  white-space: pre-wrap;
+  word-break: break-word;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.cal-edit {
+  flex: none;
+  margin-left: auto;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--cal-muted);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.cal-edit:hover {
+  background: var(--cal-soft-hover);
+  color: var(--cal-highlight);
+}
+
+.cal-empty-state {
+  padding: 16px 12px;
+  border-radius: 12px;
+  border: 1px dashed var(--cal-border-strong);
+  background: var(--cal-surface);
+  color: var(--cal-muted);
+  font-size: 12px;
+  text-align: center;
+}
+
+/* ---------- 紧凑新增/编辑表单（单一返回键 + 保留草稿） ---------- */
+
+#manualForm {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+  align-content: start;
+  padding: 9px 10px 11px;
+  border-radius: 14px;
+  border: 1px solid var(--cal-border);
+  background: var(--cal-surface);
+  font-size: 12px;
+  min-width: 0;
+}
+
+#manualForm .cal-span-2 {
+  grid-column: 1 / -1;
+}
+
+.cal-editor-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding-bottom: 4px;
+  border-bottom: 1px dashed var(--cal-border);
+}
+
+.cal-editor-head strong {
+  flex: 1 1 auto;
+  min-width: 0;
+  text-align: center;
+  color: var(--cal-fg);
+  font-size: 13px;
+  font-weight: 700;
+  margin: 0;
+}
+
+.cal-head-save {
+  flex: none;
+  height: 26px !important;
+  padding: 0 12px !important;
+  font-size: 11.5px !important;
+  white-space: nowrap;
+}
+
+.cal-iconbtn {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--cal-border);
+  border-radius: 999px;
+  background: var(--cal-bg);
+  color: var(--cal-fg);
+  cursor: pointer;
+}
+
+.cal-iconbtn:hover {
+  background: var(--cal-highlight-soft);
+  border-color: var(--cal-highlight);
+  color: var(--cal-highlight);
+}
+
+.cal-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+  min-width: 0;
+}
+
+.cal-field,
+#manualForm label.cal-field {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  margin: 0;
+  color: var(--cal-muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.cal-field-label {
+  color: var(--cal-muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+#manualForm input:not([type=checkbox]):not([type=color]):not([type=hidden]),
+#manualForm textarea {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  padding: 4px 8px;
+  border: 1px solid var(--cal-border-strong);
+  border-radius: 10px;
+  background: var(--cal-bg);
+  color: var(--cal-fg);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 400;
+}
+
+#manualForm input:not([type=checkbox]):not([type=color]):not([type=hidden]) {
+  height: 30px;
+}
+
+#manualForm textarea {
+  resize: vertical;
+  min-height: 46px;
+  line-height: 1.4;
+}
+
+#manualForm input::placeholder,
+#manualForm textarea::placeholder {
+  color: color-mix(in srgb, var(--cal-muted) 70%, transparent);
+}
+
+#manualForm input:focus,
+#manualForm textarea:focus {
+  outline: none;
+  border-color: var(--cal-highlight);
+  box-shadow: 0 0 0 2.5px var(--cal-highlight-soft);
+}
+
+/* 分类选择按钮：清晰色点 + 放大加粗的下拉箭头图标 */
+.cal-cat-trigger {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+  height: 30px;
+  padding: 0 7px 0 8px;
+  border: 1px solid var(--cal-border-strong);
+  border-radius: 10px;
+  background: var(--cal-bg);
+  color: var(--cal-fg);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.cal-cat-trigger:hover,
+.cal-cat-trigger[aria-expanded="true"] {
+  border-color: var(--cal-highlight);
+  box-shadow: 0 0 0 2.5px var(--cal-highlight-soft);
+}
+
+.cal-cat-trigger-dot {
+  flex: none;
+  width: 11px;
+  height: 11px;
+  border-radius: 999px;
+  background: #4684d5;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.14);
+}
+
+.cal-cat-trigger-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cal-cat-trigger-caret {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--cal-muted);
+  transition: transform 140ms ease, color 120ms ease;
+}
+
+.cal-cat-trigger:hover .cal-cat-trigger-caret,
+.cal-cat-trigger[aria-expanded="true"] .cal-cat-trigger-caret {
+  color: var(--cal-highlight);
+}
+
+.cal-cat-trigger[aria-expanded="true"] .cal-cat-trigger-caret {
+  transform: rotate(180deg);
+}
+
+.cal-cat-drawer-host {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+/* 紧凑日期与时间段卡片 */
+.cal-datetime-box {
+  display: grid;
+  gap: 7px;
+  padding: 7px 8px;
+  border-radius: 12px;
+  border: 1px solid var(--cal-border);
+  background: var(--cal-bg);
+  min-width: 0;
+}
+
+.cal-date-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  min-width: 0;
+}
+
+.cal-date-pair.is-multi {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.cal-datetime-toggles {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.cal-check {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 27px;
+  padding: 0 9px;
+  border-radius: 999px;
+  border: 1px solid var(--cal-border-strong);
+  background: var(--cal-surface);
+  color: var(--cal-fg);
+  font-size: 11.5px;
+  font-weight: 500;
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+}
+
+.cal-check:hover {
+  border-color: var(--cal-highlight);
+}
+
+.cal-check input[type=checkbox] {
+  margin: 0;
+  width: 13px;
+  height: 13px;
+  accent-color: var(--cal-highlight);
+  cursor: pointer;
+}
+
+.cal-seg {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: inline-grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 2px;
+  border-radius: 999px;
+  background: var(--cal-soft);
+  border: 1px solid var(--cal-border);
+}
+
+.cal-seg-btn {
+  height: 23px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--cal-muted);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.cal-seg-btn.is-active {
+  background: var(--cal-highlight);
+  color: var(--cal-highlight-fg);
+  box-shadow: 0 1px 4px var(--cal-highlight-glow);
+}
+
+.cal-sr-check {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---------- 分类下拉 + 删除确认 + 新增分类（保存按钮同行、无取消按钮） ---------- */
+
+.cal-combo-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 190px;
+  overflow-y: auto;
+  padding: 5px;
+  border: 1px solid var(--cal-border-strong);
+  border-radius: 12px;
+  background: var(--cal-bg);
+  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.08);
+  scrollbar-width: thin;
+}
+
+.cal-combo-item-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.cal-combo-option {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px;
+  margin: 0;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--cal-fg);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.3;
+  text-align: left;
+  cursor: pointer;
+}
+
+.cal-combo-option:hover,
+.cal-combo-option:focus {
+  background: var(--cal-soft);
+  outline: none;
+}
+
+.cal-combo-option[aria-selected="true"] {
+  background: var(--cal-highlight-soft);
+  color: var(--cal-highlight);
+  font-weight: 600;
+}
+
+.cal-combo-dot {
+  flex: none;
+  width: 11px;
+  height: 11px;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.14);
+}
+
+.cal-combo-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cal-combo-empty {
+  padding: 6px 8px;
+  color: var(--cal-muted);
+  font-size: 11px;
+  text-align: center;
+}
+
+.cal-cat-del {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid color-mix(in srgb, var(--cal-danger) 24%, transparent);
+  border-radius: 8px;
+  background: var(--cal-danger-soft);
+  color: var(--cal-danger);
+  opacity: 0.85;
+  cursor: pointer;
+  transition: opacity 110ms ease, background 110ms ease, color 110ms ease, transform 100ms ease;
+}
+
+.cal-cat-del:hover {
+  opacity: 1;
+  background: var(--cal-danger);
+  border-color: var(--cal-danger);
+  color: #ffffff;
+  transform: scale(1.05);
+}
+
+.cal-combo-divider {
+  height: 1px;
+  margin: 3px 4px;
+  border-top: 1px dashed var(--cal-border-strong);
+}
+
+.cal-combo-add {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--cal-highlight-soft);
+  color: var(--cal-highlight);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.cal-combo-add:hover {
+  background: color-mix(in srgb, var(--cal-highlight) 22%, transparent);
+}
+
+.cal-confirm-bar {
+  display: grid;
+  gap: 6px;
+  padding: 8px 9px;
+  border-radius: 11px;
+  border: 1px solid color-mix(in srgb, var(--cal-danger) 32%, transparent);
+  background: var(--cal-danger-soft);
+}
+
+.cal-confirm-msg {
+  margin: 0;
+  color: var(--cal-fg);
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+
+.cal-confirm-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cal-newcat-card {
+  display: grid;
+  gap: 7px;
+  padding: 8px;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--cal-highlight) 32%, var(--cal-border));
+  background: var(--cal-bg);
+  box-shadow: 0 4px 12px rgba(79, 124, 255, 0.08);
+  min-width: 0;
+}
+
+/* 分类名输入框内嵌「新增分类」标题，保存按钮并排在右侧同一排 */
+.cal-newcat-input-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.cal-newcat-input-wrap {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  gap: 0;
+  padding: 0 2px 0 7px;
+  border: 1px solid var(--cal-border-strong);
+  border-radius: 10px;
+  background: var(--cal-bg);
+  transition: border-color 120ms ease, box-shadow 120ms ease;
+}
+
+.cal-newcat-input-wrap:focus-within {
+  border-color: var(--cal-highlight);
+  box-shadow: 0 0 0 2.5px var(--cal-highlight-soft);
+}
+
+.cal-newcat-prefix {
+  flex: none;
+  padding-right: 6px;
+  margin-right: 2px;
+  border-right: 1px solid var(--cal-border);
+  color: var(--cal-muted);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  user-select: none;
+}
+
+#manualForm .cal-newcat-input-wrap input#newCategoryName {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+  padding: 0 5px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.cal-newcat-save {
+  flex: none;
+  height: 30px !important;
+  padding: 0 10px !important;
+  font-size: 11.5px !important;
+  white-space: nowrap;
+}
+
+/* 底部一行：色卡在左，关闭 × 在面板右下角 */
+.cal-newcat-bottom-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+}
+
+.cal-newcat-bottom-row .cal-swatches {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.cal-mini-close {
+  flex: none;
+  align-self: flex-end;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 999px;
+  background: var(--cal-soft);
+  color: var(--cal-muted);
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.cal-mini-close:hover {
+  background: var(--cal-soft-hover);
+  color: var(--cal-fg);
+}
+
+.cal-inline-error {
+  margin: 0;
+  color: var(--cal-danger);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.cal-inline-error:empty {
+  display: none;
+}
+
+/* 10 颗糖果预设色点 + 第 11 颗彩虹自定义色卡 */
+.cal-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  padding: 2px 0;
+}
+
+.cal-swatch {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  flex: none;
+  border: 2px solid transparent;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.14);
+  cursor: pointer;
+  transition: transform 110ms ease;
+}
+
+.cal-swatch:hover {
+  transform: scale(1.1);
+}
+
+.cal-swatch[aria-checked="true"] {
+  border-color: var(--cal-bg);
+  box-shadow: 0 0 0 2px var(--cal-highlight), inset 0 0 0 1px rgba(0, 0, 0, 0.14);
+  transform: scale(1.06);
+}
+
+.cal-swatch-rainbow {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  flex: none;
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background: conic-gradient(from 0deg, #ff4d6d, #ff9f1c, #ffd60a, #2ec4b6, #3a86ff, #8338ec, #ff4d6d);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12);
+  cursor: pointer;
+  overflow: hidden;
+  transition: transform 110ms ease;
+}
+
+.cal-swatch-rainbow:hover {
+  transform: scale(1.1);
+}
+
+.cal-swatch-rainbow.is-custom-active {
+  border-color: var(--cal-bg);
+  box-shadow: 0 0 0 2px var(--cal-highlight), inset 0 0 0 1px rgba(0, 0, 0, 0.12);
+  transform: scale(1.06);
+}
+
+.cal-rainbow-center {
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  border: 1.5px solid #ffffff;
+  pointer-events: none;
+  opacity: 0;
+}
+
+.cal-swatch-rainbow.is-custom-active .cal-rainbow-center {
+  opacity: 1;
+}
+
+.cal-rainbow-input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  cursor: pointer;
+}
+
+#newError {
+  margin: 0;
+  padding: 5px 8px;
+  border-radius: 9px;
+  background: var(--cal-danger-soft);
+  color: var(--cal-danger);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+#newError:empty {
+  display: none;
+}
+
+/* ---------- 通用按钮 ---------- */
+
+.cal-editor-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.cal-primary {
+  height: 29px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--cal-highlight);
+  color: var(--cal-highlight-fg);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 2px 6px var(--cal-highlight-glow);
+}
+
+.cal-primary:hover {
+  background: var(--cal-highlight-strong);
+}
+
+.cal-primary:disabled {
+  opacity: 0.55;
+  cursor: default;
+  box-shadow: none;
+}
+
+.cal-refresh {
+  flex: none;
+  height: 27px;
+  padding: 0 11px;
+  border: 1px solid var(--cal-border-strong);
+  border-radius: 999px;
+  background: var(--cal-bg);
+  color: var(--cal-fg);
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.cal-refresh:hover {
+  background: var(--cal-soft);
+  border-color: var(--cal-highlight);
+}
+
+.cal-discard-btn {
+  color: var(--cal-muted);
+}
+
+.cal-danger {
+  color: var(--cal-danger) !important;
+  border-color: color-mix(in srgb, var(--cal-danger) 35%, transparent) !important;
+  background: var(--cal-danger-soft) !important;
+}
+
+#deleteEvent {
+  margin-left: auto;
+}
+
+#syncBadge {
+  display: block;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: var(--cal-highlight-soft);
+  color: var(--cal-highlight);
+  font-size: 10.5px;
+  font-weight: 600;
+}
+
+#importStatus {
+  font-size: 11px;
+  color: var(--cal-muted);
+  overflow-wrap: anywhere;
+  padding: 0 2px;
+}
+
+#importStatus:empty {
+  display: none;
+}
+
+/* ---------- 280px 窄栏与 420px+ 宽栏自适应 ---------- */
+
+@media (max-width: 300px) {
+  :root {
+    --cal-cell-gap: 3px;
+  }
+
+  .cal-app {
+    padding: 6px 6px 6px;
+    gap: 6px;
+  }
+
+  .cal-title {
+    gap: 4px;
+    padding: 0 4px;
+  }
+
+  .cal-ym {
+    font-size: 12px;
+  }
+
+  .cal-lunar-ym {
+    font-size: 9.5px;
+  }
+
+  .cal-today {
+    padding: 0 9px;
+    font-size: 11px;
+  }
+
+  .fc .fc-daygrid-day-number {
+    gap: 1px;
+    padding: 0 1px;
+  }
+
+  .cal-daynum {
+    height: 17px;
+    padding: 0 1px;
+    font-size: 10.5px;
+  }
+
+  .fc .fc-day-today .cal-daynum,
+  .fc .fc-daygrid-day.cal-selected .cal-daynum {
+    min-width: 17px;
+    height: 17px;
+    padding: 0 2px;
+  }
+
+  .cal-lunar {
+    height: 17px;
+    line-height: 17px;
+    font-size: 8.5px;
+    letter-spacing: -0.4px;
+  }
+
+  .fc .fc-daygrid-day.cal-day-empty .fc-daygrid-day-frame {
+    padding: 4.5px 0;
+  }
+
+  .fc .fc-daygrid-day.cal-day-empty .fc-daygrid-day-number {
+    gap: 1.5px;
+  }
+
+  .fc .fc-daygrid-day.cal-day-empty .cal-daynum {
+    height: 18px;
+    font-size: 13px;
+  }
+
+  .fc .fc-daygrid-day.cal-day-empty.fc-day-today .cal-daynum,
+  .fc .fc-daygrid-day.cal-day-empty.cal-selected .cal-daynum {
+    min-width: 18px;
+    height: 18px;
+    padding: 0 3px;
+  }
+
+  .fc .fc-daygrid-day.cal-day-empty .cal-lunar {
+    height: 12px;
+    line-height: 12px;
+    font-size: 9px;
+    letter-spacing: -0.2px;
+  }
+
+  .cal-more-badge {
+    height: 13px;
+    padding: 0 3px;
+    font-size: 8.5px;
+  }
+
+  .fc .fc-daygrid-event {
+    height: 16px;
+    line-height: 16px;
+    font-size: 9.5px;
+    padding: 0 3px;
+  }
+
+  .cal-all-row {
+    padding: 5px 7px;
+    gap: 5px;
+  }
+
+  #manualForm {
+    padding: 8px 8px 10px;
+    gap: 6px;
+  }
+
+  .cal-pair,
+  .cal-date-pair.is-multi {
+    gap: 5px;
+  }
+
+  #manualForm input[type="date"],
+  #manualForm input[type="time"] {
+    padding: 3px 4px;
+    font-size: 11px;
+  }
+
+  .cal-newcat-prefix {
+    font-size: 10px;
+    padding-right: 4px;
+  }
+}
+
+@media (min-width: 420px) {
+  :root {
+    --cal-cell-gap: 5px;
+  }
+
+  .cal-ym {
+    font-size: 14.5px;
+  }
+
+  .cal-lunar-ym {
+    font-size: 11.5px;
+  }
+
+  .fc .fc-daygrid-day-number {
+    gap: 4px;
+    padding: 0 4px;
+  }
+
+  .cal-daynum {
+    height: 22px;
+    padding: 0 2px;
+    font-size: 14px;
+  }
+
+  .fc .fc-day-today .cal-daynum,
+  .fc .fc-daygrid-day.cal-selected .cal-daynum {
+    min-width: 22px;
+    height: 22px;
+    padding: 0 4px;
+  }
+
+  .cal-lunar {
+    height: 22px;
+    line-height: 22px;
+    font-size: 11.5px;
+  }
+
+  .fc .fc-daygrid-day.cal-day-empty .fc-daygrid-day-frame {
+    padding: 7px 0;
+  }
+
+  .fc .fc-daygrid-day.cal-day-empty .fc-daygrid-day-number {
+    gap: 2px;
+  }
+
+  .fc .fc-daygrid-day.cal-day-empty .cal-daynum {
+    height: 22px;
+    font-size: 16px;
+  }
+
+  .fc .fc-daygrid-day.cal-day-empty.fc-day-today .cal-daynum,
+  .fc .fc-daygrid-day.cal-day-empty.cal-selected .cal-daynum {
+    min-width: 24px;
+    height: 24px;
+    padding: 0 5px;
+  }
+
+  .fc .fc-daygrid-day.cal-day-empty .cal-lunar {
+    height: 14px;
+    line-height: 14px;
+    font-size: 11px;
+    letter-spacing: 0;
+  }
+
+  .cal-more-badge {
+    height: 16px;
+    padding: 0 5px;
+    font-size: 10px;
+  }
+
+  .fc .fc-daygrid-event {
+    height: 20px;
+    line-height: 20px;
+    font-size: 11px;
+    padding: 0 5px;
+  }
+}
