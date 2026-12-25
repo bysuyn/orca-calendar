@@ -27,7 +27,7 @@
 
 ## 安装
 
-要求 Orca `>= 1.4.246`。
+要求 Orca `>= 1.4.246`。已在 macOS 27.0 (arm64) / Orca 1.4.320 通过校验、检查、单元测试与 Google 同步模拟测试（默认本地事件路径 `~/.orca-calendar/events.json`）。
 
 ```bash
 git clone https://github.com/bysuyn/orca-calendar.git
